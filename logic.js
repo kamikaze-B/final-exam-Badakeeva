@@ -232,6 +232,37 @@
   }
 
   /**
+   * Describe how close the player is to the next +5 streak bonus.
+   */
+  function getStreakProgress(streak) {
+    const current = Math.max(0, Number(streak) || 0);
+    const remainder = current % STREAK_BONUS_INTERVAL;
+    const remaining = STREAK_BONUS_INTERVAL - remainder;
+    return {
+      streak: current,
+      remainingForBonus: remaining,
+      justEarnedBonus: current > 0 && remainder === 0
+    };
+  }
+
+  /**
+   * Map keyboard input ('a'-'d' or '1'-'4') to option index 0..3, or null.
+   */
+  function parseAnswerKey(key) {
+    if (typeof key !== 'string') {
+      return null;
+    }
+    const normalized = key.trim().toLowerCase();
+    const map = {
+      '1': 0, a: 0,
+      '2': 1, b: 1,
+      '3': 2, c: 2,
+      '4': 3, d: 3
+    };
+    return Object.prototype.hasOwnProperty.call(map, normalized) ? map[normalized] : null;
+  }
+
+  /**
    * Stateful QuizSession controller (still 100% pure, no DOM code).
    */
   class QuizSession {
@@ -408,6 +439,8 @@
     calculateAnswerResult,
     applyHint,
     formatTopScores,
+    getStreakProgress,
+    parseAnswerKey,
     QuizSession
   };
 });
