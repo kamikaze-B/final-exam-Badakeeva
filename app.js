@@ -13,8 +13,8 @@
   // 1. SUPABASE CONFIGURATION (Replace with your Project URL & anon key)
   //    Supabase Dashboard -> Project Settings -> API
   // =========================================================================
-  const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+  const SUPABASE_URL = 'https://feprxmqtpnynuocdoqef.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlcHJ4bXF0cG55bnVvY2RvcWVmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0Nzg1NDksImV4cCI6MjExMzA1NDU0OX0.T97O8RvD0wDWCRdU2K80w3Ei7n2m7loQGBMZGvQrECM';
 
   const DEMO_SCORES_STORAGE_KEY = 'quiz_arena_demo_scores_v1';
   const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -27,6 +27,8 @@
     validateNickname,
     selectQuestions,
     formatTopScores,
+    getStreakProgress,
+    parseAnswerKey,
     QuizSession
   } = window.QuizLogic;
 
@@ -158,6 +160,7 @@
     hudProgress: document.getElementById('hud-progress'),
     hudScore: document.getElementById('hud-score'),
     hudStreak: document.getElementById('hud-streak'),
+    hudStreakNote: document.getElementById('hud-streak-note'),
     hudTimer: document.getElementById('hud-timer'),
     hudTimerBox: document.querySelector('.hud-timer'),
     timerBar: document.getElementById('timer-bar'),
@@ -435,6 +438,12 @@
     dom.hudProgress.textContent = progress.current + ' / ' + progress.total;
     dom.hudScore.textContent = String(session.score);
     dom.hudStreak.textContent = session.streak + ' 🔥';
+    if (dom.hudStreakNote) {
+      const sp = getStreakProgress(session.streak);
+      dom.hudStreakNote.textContent = sp.justEarnedBonus
+        ? '+5 bonus earned!'
+        : sp.remainingForBonus + ' left for +5';
+    }
     dom.questionBadge.textContent = 'Question ' + progress.current + ' of ' + progress.total;
   }
 
@@ -716,6 +725,35 @@
 
   dom.refreshLbBtn.addEventListener('click', loadLeaderboard);
   dom.lbRetryBtn.addEventListener('click', loadLeaderboard);
+
+  // Keyboard shortcuts during active quiz (A-D / 1-4 answer, H hint, Enter next)
+  document.addEventListener('keydown', function (event) {
+    if (!session || dom.quizView.classList.contains('hidden')) {
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+
+    const key = event.key;
+    if (!session.answeredCurrent) {
+      if (key === 'h' || key === 'H') {
+        if (!dom.hintBtn.disabled) {
+          event.preventDefault();
+          onUseHint();
+        }
+        return;
+      }
+      const optionIdx = parseAnswerKey(key);
+      if (optionIdx !== null && !session.eliminatedIndices.includes(optionIdx)) {
+        event.preventDefault();
+        onOptionSelected(optionIdx);
+      }
+    } else if (key === 'Enter' && !dom.nextBtn.classList.contains('hidden')) {
+      event.preventDefault();
+      onNextQuestion();
+    }
+  });
 
   // Boot app
   renderConnectionMode();
