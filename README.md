@@ -3,8 +3,8 @@
 Final Exam Part 2 web application built by **Kamila Badakeyeva**.
 
 ## Live Links
-- **Live App:** `https://<your-github-username>.github.io/final-exam-badakeyeva/` *(replace `<your-github-username>` after enabling GitHub Pages)*
-- **Self-Tests:** `https://<your-github-username>.github.io/final-exam-badakeyeva/tests.html`
+- **Live App:** https://kamikaze-b.github.io/final-exam-Badakeeva/
+- **Self-Tests:** https://kamikaze-b.github.io/final-exam-Badakeeva/tests.html
 
 ## Project Card
 | Field | Value |
@@ -18,7 +18,8 @@ Final Exam Part 2 web application built by **Kamila Badakeyeva**.
 ## Concept Map (Idea -> Where in Code)
 | Idea / Requirement | File | Symbol / Section |
 | --- | --- | --- |
-| Scoring (`+10` right, `+5` every 3 in a row, reset streak on wrong/timeout) | `logic.js` | `calculateAnswerResult()`, `QuizSession.submitAnswer()` |
+| Scoring (`+10` right, `+5` every 3 in a row, reset streak on wrong/timeout) | `logic.js` | `calculateAnswerResult()`, `getStreakProgress()`, `QuizSession.submitAnswer()` |
+| Keyboard shortcuts (`A`–`D` / `1`–`4`, `H` hint, `Enter` next) | `logic.js` & `app.js` | `parseAnswerKey()`, `keydown` listener |
 | Special rule: Hint removes 2 wrong options, costs `-3` pts, once per question | `logic.js` & `app.js` | `applyHint()`, `QuizSession.useHint()`, `onUseHint()` |
 | 8 questions selected from DB, 4 options normalized | `logic.js` & `app.js` | `normalizeQuestion()`, `selectQuestions()`, `fetchQuestionsFromDb()` |
 | 20-second countdown timer per question | `app.js` & `logic.js` | `startQuestionTimer()`, `onQuestionTimeout()`, `QuizSession.handleTimeout()` |
@@ -27,7 +28,7 @@ Final Exam Part 2 web application built by **Kamila Badakeyeva**.
 | Supabase connection (public `anon` key only, no `service_role`) | `app.js` | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `supabaseClient` |
 | Loading, Empty, Error, and Success UI states | `index.html` & `app.js` | `#start-loading`, `#start-empty`, `#start-error`, `#lb-*`, `#save-status` |
 | Cyber Neon responsive theme (375px mobile & laptop) | `style.css` | `:root` palette, `.main-layout`, `@media (max-width: 920px / 560px)` |
-| 7 Automated self-tests for pure game rules | `tests.html` | `tests` array & `runAllTests()` |
+| 8 Automated self-tests for pure game rules | `tests.html` | `tests` array & `runAllTests()` |
 
 ## Setup & Deployment
 
