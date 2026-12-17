@@ -491,6 +491,16 @@ code {
   text-overflow: ellipsis;
 }
 
+.hud-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .hud-timer.timer-low {
   border-color: rgba(255, 77, 109, 0.7);
   background: var(--danger-dim);
@@ -640,6 +650,15 @@ code {
 
 .quiz-actions {
   margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kbd-tip {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
 }
 
 /* ==========================================================================
