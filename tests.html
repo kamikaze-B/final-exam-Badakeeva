@@ -60,6 +60,8 @@
         calculateAnswerResult,
         applyHint,
         formatTopScores,
+        getStreakProgress,
+        parseAnswerKey,
         QuizSession
       } = window.QuizLogic;
 
@@ -210,6 +212,23 @@
 
             assert(validateNickname('   ').valid === false, 'Blank nickname must be rejected');
             assert(validateNickname('  Kamila  ').nickname === 'Kamila', 'Valid nickname should be trimmed');
+          }
+        },
+        {
+          name: 'Test 8: getStreakProgress tracks +5 bonus cadence and parseAnswerKey maps 1-4 / A-D',
+          run: function () {
+            const p0 = getStreakProgress(0);
+            assert(p0.remainingForBonus === 3 && p0.justEarnedBonus === false, 'Streak 0 needs 3 for bonus');
+
+            const p2 = getStreakProgress(2);
+            assert(p2.remainingForBonus === 1 && p2.justEarnedBonus === false, 'Streak 2 needs 1 more for bonus');
+
+            const p3 = getStreakProgress(3);
+            assert(p3.justEarnedBonus === true && p3.remainingForBonus === 3, 'Streak 3 just earned +5 bonus');
+
+            assert(parseAnswerKey('A') === 0 && parseAnswerKey('1') === 0, 'A / 1 should map to index 0');
+            assert(parseAnswerKey('d') === 3 && parseAnswerKey('4') === 3, 'd / 4 should map to index 3');
+            assert(parseAnswerKey('x') === null, 'Unknown key should return null');
           }
         }
       ];
