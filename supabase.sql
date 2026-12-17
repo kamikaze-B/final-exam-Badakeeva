@@ -129,3 +129,7 @@ from (
     )
 ) as v(question, options, correct_index, explanation)
 where not exists (select 1 from public.questions);
+
+-- 5. Quick verification queries (optional)
+-- select count(*) as question_count from public.questions;
+-- select nickname, score, correct_count, created_at from public.scores order by score desc, created_at asc limit 10;
