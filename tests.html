@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Arena — Self-Tests | Kamila Badakeyeva</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge">PY</span>
+        <div>
+          <h1 class="brand-title">QUIZ ARENA <span class="accent">// TESTS</span></h1>
+          <p class="brand-sub">Automated Self-Tests for <code>logic.js</code></p>
+        </div>
+      </div>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="index.html" class="btn btn-outline btn-sm">Back to Quiz Arena</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Logic Verification Suite</h2>
+          <p class="muted">Testing pure game rules, streak bonuses, 20s timeout handling, special Hint rule, and Top 10 leaderboard sorting.</p>
+        </div>
+        <button type="button" id="rerun-btn" class="btn btn-primary btn-sm">Re-run Tests</button>
+      </div>
+
+      <div id="test-summary" class="status-banner" role="status" aria-live="polite">
+        Running tests...
+      </div>
+
+      <ul id="test-results" class="test-list"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Quiz Arena — Python Basics • Built by <strong>Kamila Badakeyeva</strong></p>
+      <p class="muted">Theme: Cyber Neon • Special Rule: Hint (-3 pts, removes 2 wrong options)</p>
+    </div>
+  </footer>
+
+  <script src="logic.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const {
+        validateNickname,
+        selectQuestions,
+        calculateAnswerResult,
+        applyHint,
+        formatTopScores,
+        QuizSession
+      } = window.QuizLogic;
+
+      function assert(condition, message) {
+        if (!condition) {
+          throw new Error(message || 'Assertion failed');
+        }
+      }
+
+      function makeSampleQuestions(count) {
+        const list = [];
+        for (let i = 0; i < count; i += 1) {
+          list.push({
+            id: i + 1,
+            question: 'Sample Python Question #' + (i + 1),
+            options: ['Option A', 'Option B', 'Option C', 'Option D'],
+            correct_index: i % 4,
+            explanation: 'Explanation #' + (i + 1)
+          });
+        }
+        return list;
+      }
+
+      const tests = [
+        {
+          name: 'Test 1: Correct answer awards +10 points and increments streak',
+          run: function () {
+            const next = calculateAnswerResult(
+              { score: 0, streak: 0, maxStreak: 0, correctCount: 0 },
+              true
+            );
+            assert(next.score === 10, 'Expected score 10, got ' + next.score);
+            assert(next.pointsEarned === 10, 'Expected pointsEarned 10, got ' + next.pointsEarned);
+            assert(next.bonusEarned === 0, 'Expected bonusEarned 0, got ' + next.bonusEarned);
+            assert(next.streak === 1, 'Expected streak 1, got ' + next.streak);
+            assert(next.correctCount === 1, 'Expected correctCount 1, got ' + next.correctCount);
+          }
+        },
+        {
+          name: 'Test 2: Every 3 right answers in a row awards +5 streak bonus (10 + 10 + 15 = 35)',
+          run: function () {
+            const session = new QuizSession('Kamila', makeSampleQuestions(8));
+            for (let i = 0; i < 3; i += 1) {
+              const q = session.getCurrentQuestion();
+              const outcome = session.submitAnswer(q.correct_index);
+              if (i === 2) {
+                assert(outcome.bonusEarned === 5, 'Expected +5 bonus on 3rd streak, got ' + outcome.bonusEarned);
+                assert(outcome.pointsEarned === 15, 'Expected 15 pts on 3rd streak, got ' + outcome.pointsEarned);
+              }
+              session.advance();
+            }
+            assert(session.score === 35, 'Expected total score 35 after 3 correct in a row, got ' + session.score);
+            assert(session.streak === 3, 'Expected streak 3, got ' + session.streak);
+            assert(session.maxStreak === 3, 'Expected maxStreak 3, got ' + session.maxStreak);
+          }
+        },
+        {
+          name: 'Test 3: Wrong answer or timeout resets streak to 0 and awards 0 points',
+          run: function () {
+            const session = new QuizSession('Kamila', makeSampleQuestions(8));
+            const q1 = session.getCurrentQuestion();
+            session.submitAnswer(q1.correct_index); // score = 10, streak = 1
+            session.advance();
+
+            const timeoutOutcome = session.handleTimeout();
+            assert(timeoutOutcome.timedOut === true, 'Expected timedOut to be true');
+            assert(timeoutOutcome.pointsEarned === 0, 'Expected 0 points on timeout');
+            assert(session.score === 10, 'Score should stay 10, got ' + session.score);
+            assert(session.streak === 0, 'Streak should reset to 0, got ' + session.streak);
+
+            session.advance();
+            const q3 = session.getCurrentQuestion();
+            const wrongIdx = (q3.correct_index + 1) % 4;
+            const wrongOutcome = session.submitAnswer(wrongIdx);
+            assert(wrongOutcome.isCorrect === false, 'Expected wrong answer to be incorrect');
+            assert(session.streak === 0, 'Streak should remain 0 after wrong answer');
+          }
+        },
+        {
+          name: 'Test 4 (Special Rule): Hint removes 2 wrong options (never correct) and costs 3 points',
+          run: function () {
+            const sampleQuestion = {
+              id: 1,
+              question: 'What is the output of type([]) in Python?',
+              options: ["<class 'tuple'>", "<class 'list'>", "<class 'dict'>", "<class 'set'>"],
+              correct_index: 1
+            };
+            const res = applyHint(sampleQuestion, 10, false, function () { return 0.5; });
+            assert(res.allowed === true, 'Expected hint to be allowed');
+            assert(res.cost === 3, 'Expected hint cost 3, got ' + res.cost);
+            assert(res.newScore === 7, 'Expected newScore 7 (10 - 3), got ' + res.newScore);
+            assert(res.eliminatedIndices.length === 2, 'Expected 2 options eliminated, got ' + res.eliminatedIndices.length);
+            assert(!res.eliminatedIndices.includes(1), 'Correct index (1) must NEVER be eliminated');
+            assert(res.eliminatedIndices[0] !== res.eliminatedIndices[1], 'Eliminated indices must be distinct');
+          }
+        },
+        {
+          name: 'Test 5 (Special Rule): Hint can only be used once per question, then resets on next question',
+          run: function () {
+            const session = new QuizSession('Kamila', makeSampleQuestions(8));
+            const firstHint = session.useHint();
+            assert(firstHint.allowed === true, 'First hint should succeed');
+            assert(session.score === -3, 'Score should deduct 3 points (0 -> -3), got ' + session.score);
+
+            const secondHint = session.useHint();
+            assert(secondHint.allowed === false, 'Second hint on same question must be blocked');
+            assert(session.score === -3, 'Blocked hint must not deduct extra points');
+
+            const q1 = session.getCurrentQuestion();
+            const blockedSelection = session.submitAnswer(firstHint.eliminatedIndices[0]);
+            assert(blockedSelection.blocked === true, 'Eliminated option must not be selectable');
+
+            session.submitAnswer(q1.correct_index); // -3 + 10 = 7
+            assert(session.score === 7, 'Expected score 7 after correct answer with hint, got ' + session.score);
+
+            session.advance();
+            const nextQuestionHint = session.useHint();
+            assert(nextQuestionHint.allowed === true, 'Hint must be available again on the next question');
+            assert(session.score === 4, 'Expected score 4 (7 - 3), got ' + session.score);
+          }
+        },
+        {
+          name: 'Test 6: selectQuestions picks 8 valid questions without mutating original list',
+          run: function () {
+            const source = makeSampleQuestions(12);
+            const snapshot = JSON.stringify(source);
+            const picked = selectQuestions(source, 8);
+            assert(picked.length === 8, 'Expected 8 questions selected, got ' + picked.length);
+            assert(JSON.stringify(source) === snapshot, 'Source array must not be mutated');
+          }
+        },
+        {
+          name: 'Test 7: formatTopScores returns Top 10 sorted descending and validates nicknames',
+          run: function () {
+            const rawScores = [];
+            for (let i = 1; i <= 14; i += 1) {
+              rawScores.push({
+                nickname: 'Player' + i,
+                score: i * 5,
+                correct_count: Math.min(8, i),
+                created_at: '2026-12-17T10:0' + (i % 9) + ':00Z'
+              });
+            }
+            const top10 = formatTopScores(rawScores, 10);
+            assert(top10.length === 10, 'Expected 10 leaderboard rows, got ' + top10.length);
+            assert(top10[0].score === 70 && top10[0].rank === 1, 'Expected top score 70 at rank 1');
+            assert(top10[9].score === 25 && top10[9].rank === 10, 'Expected 10th score 25 at rank 10');
+
+            assert(validateNickname('   ').valid === false, 'Blank nickname must be rejected');
+            assert(validateNickname('  Kamila  ').nickname === 'Kamila', 'Valid nickname should be trimmed');
+          }
+        }
+      ];
+
+      function runAllTests() {
+        const listEl = document.getElementById('test-results');
+        const summaryEl = document.getElementById('test-summary');
+        listEl.innerHTML = '';
+
+        let passed = 0;
+
+        tests.forEach(function (t) {
+          const li = document.createElement('li');
+          li.className = 'test-item';
+          try {
+            t.run();
+            passed += 1;
+            li.classList.add('test-pass');
+            li.innerHTML =
+              '<span class="test-badge pass">PASS</span>' +
+              '<div class="test-copy"><strong>' + t.name + '</strong></div>';
+          } catch (err) {
+            li.classList.add('test-fail');
+            li.innerHTML =
+              '<span class="test-badge fail">FAIL</span>' +
+              '<div class="test-copy"><strong>' + t.name + '</strong>' +
+              '<p class="test-error">' + (err && err.message ? err.message : String(err)) + '</p></div>';
+          }
+          listEl.appendChild(li);
+        });
+
+        summaryEl.className =
+          'status-banner ' + (passed === tests.length ? 'status-success' : 'status-error');
+        summaryEl.textContent =
+          passed === tests.length
+            ? 'ALL ' + passed + ' / ' + tests.length + ' SELF-TESTS PASSED'
+            : passed + ' / ' + tests.length + ' PASSED — ' + (tests.length - passed) + ' FAILED';
+      }
+
+      document.getElementById('rerun-btn').addEventListener('click', runAllTests);
+      runAllTests();
+    })();
+  </script>
+</body>
+</html>

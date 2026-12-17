@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Arena — Python Basics | Kamila Badakeyeva</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">PY</span>
+        <div>
+          <h1 class="brand-title">QUIZ ARENA <span class="accent">// PYTHON</span></h1>
+          <p class="brand-sub">Cyber Neon Edition • Python Basics Challenge</p>
+        </div>
+      </div>
+      <nav class="header-nav" aria-label="Primary navigation">
+        <span id="db-mode-badge" class="pill pill-muted">Connecting...</span>
+        <a href="tests.html" class="btn btn-outline btn-sm">Self-Tests</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Left / Primary Column: Start, Quiz, Result -->
+    <div class="arena-column">
+      <!-- Global Status Banner (Loading / Error / Success / Demo notice) -->
+      <div id="global-status" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- VIEW 1: START SCREEN -->
+      <section id="start-view" class="card" aria-labelledby="start-heading">
+        <div class="card-tag">READY TO PLAY</div>
+        <h2 id="start-heading">Enter the Python Basics Arena</h2>
+        <p class="muted">
+          Answer 8 Python basics questions before the clock runs out. Build a streak for bonus points, or use a 50/50 hint when stuck.
+        </p>
+
+        <ul class="rules-grid" aria-label="Game rules">
+          <li class="rule-chip">
+            <span class="rule-value">8</span>
+            <span class="rule-label">Questions</span>
+          </li>
+          <li class="rule-chip">
+            <span class="rule-value">20s</span>
+            <span class="rule-label">Per Question</span>
+          </li>
+          <li class="rule-chip">
+            <span class="rule-value">+10 / +5</span>
+            <span class="rule-label">Right / 3-Streak</span>
+          </li>
+          <li class="rule-chip rule-chip-special">
+            <span class="rule-value">-3 pts</span>
+            <span class="rule-label">Hint (2 wrong off, 1x/Q)</span>
+          </li>
+        </ul>
+
+        <form id="start-form" class="start-form" novalidate>
+          <div class="form-group">
+            <label for="nickname-input" class="form-label">Player Nickname</label>
+            <input
+              id="nickname-input"
+              name="nickname"
+              type="text"
+              class="form-input"
+              placeholder="e.g. PythonNinja"
+              maxlength="24"
+              autocomplete="nickname"
+              required
+            />
+            <p id="nickname-error" class="field-error hidden" role="alert"></p>
+          </div>
+
+          <button type="submit" id="start-btn" class="btn btn-primary btn-full">
+            Start Quiz
+          </button>
+        </form>
+
+        <div id="start-loading" class="state-box hidden" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Loading Python questions from database...</span>
+        </div>
+
+        <div id="start-empty" class="state-box state-empty hidden">
+          <p>No questions were found in the database yet.</p>
+          <p class="muted">Run <code>supabase.sql</code> in your Supabase SQL Editor to seed Python basics questions.</p>
+          <button type="button" id="retry-questions-empty-btn" class="btn btn-outline btn-sm">Retry</button>
+        </div>
+
+        <div id="start-error" class="state-box state-error hidden" role="alert">
+          <p id="start-error-text">Could not load questions.</p>
+          <button type="button" id="retry-questions-btn" class="btn btn-outline btn-sm">Try Again</button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ACTIVE QUIZ -->
+      <section id="quiz-view" class="card hidden" aria-labelledby="question-text">
+        <div class="hud-bar">
+          <div class="hud-item">
+            <span class="hud-label">Player</span>
+            <strong id="hud-nickname" class="hud-value">—</strong>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Question</span>
+            <strong id="hud-progress" class="hud-value">1 / 8</strong>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Score</span>
+            <strong id="hud-score" class="hud-value accent">0</strong>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Streak</span>
+            <strong id="hud-streak" class="hud-value">0 🔥</strong>
+          </div>
+          <div class="hud-item hud-timer">
+            <span class="hud-label">Time</span>
+            <strong id="hud-timer" class="hud-value">20s</strong>
+          </div>
+        </div>
+
+        <div class="timer-track" aria-hidden="true">
+          <div id="timer-bar" class="timer-fill"></div>
+        </div>
+
+        <div class="question-block">
+          <div class="question-meta">
+            <span id="question-badge" class="pill pill-accent">Question 1</span>
+            <button type="button" id="hint-btn" class="btn btn-hint btn-sm">
+              Hint: Remove 2 Wrong (-3 pts)
+            </button>
+          </div>
+          <h2 id="question-text" class="question-text">Loading question...</h2>
+        </div>
+
+        <div id="options-grid" class="options-grid" role="group" aria-label="Answer options"></div>
+
+        <div id="answer-feedback" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+        <div class="quiz-actions">
+          <button type="button" id="next-btn" class="btn btn-primary btn-full hidden">
+            Next Question →
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: RESULTS SCREEN -->
+      <section id="result-view" class="card hidden" aria-labelledby="result-heading">
+        <div class="card-tag">MATCH COMPLETE</div>
+        <h2 id="result-heading">Great run, <span id="result-nickname" class="accent">Player</span>!</h2>
+
+        <div class="result-score-box">
+          <span class="result-score-label">FINAL SCORE</span>
+          <strong id="result-score" class="result-score-number">0</strong>
+          <span class="result-score-unit">POINTS</span>
+        </div>
+
+        <ul class="stats-grid" aria-label="Match statistics">
+          <li class="stat-card">
+            <span class="stat-label">Correct</span>
+            <strong id="result-correct" class="stat-value">0 / 8</strong>
+          </li>
+          <li class="stat-card">
+            <span class="stat-label">Accuracy</span>
+            <strong id="result-accuracy" class="stat-value">0%</strong>
+          </li>
+          <li class="stat-card">
+            <span class="stat-label">Best Streak</span>
+            <strong id="result-streak" class="stat-value">0</strong>
+          </li>
+          <li class="stat-card">
+            <span class="stat-label">Hints Used</span>
+            <strong id="result-hints" class="stat-value">0</strong>
+          </li>
+        </ul>
+
+        <div id="save-status" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+        <div class="result-actions">
+          <button type="button" id="retry-save-btn" class="btn btn-outline hidden">Retry Save Score</button>
+          <button type="button" id="play-again-btn" class="btn btn-primary">Play Again</button>
+          <button type="button" id="change-player-btn" class="btn btn-outline">Change Nickname</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right / Secondary Column: Top 10 Leaderboard -->
+    <aside id="leaderboard-section" class="card leaderboard-card" aria-labelledby="leaderboard-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="leaderboard-heading">Top 10 Leaderboard</h2>
+          <p class="muted small">Highest Python Basics scores</p>
+        </div>
+        <button type="button" id="refresh-lb-btn" class="btn btn-outline btn-sm" aria-label="Refresh leaderboard">
+          Refresh
+        </button>
+      </div>
+
+      <div id="lb-loading" class="state-box" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading leaderboard...</span>
+      </div>
+
+      <div id="lb-error" class="state-box state-error hidden" role="alert">
+        <p id="lb-error-text">Failed to load leaderboard.</p>
+        <button type="button" id="lb-retry-btn" class="btn btn-outline btn-sm">Retry</button>
+      </div>
+
+      <div id="lb-empty" class="state-box state-empty hidden">
+        <p>No scores recorded yet.</p>
+        <p class="muted small">Finish a round to claim #1 on the board!</p>
+      </div>
+
+      <div id="lb-table-wrap" class="table-wrap hidden">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Player</th>
+              <th scope="col" class="num">Score</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>Quiz Arena — Python Basics</strong> • Created by <strong>Kamila Badakeyeva</strong></p>
+      <p class="muted">Cyber Neon Theme • Built with HTML, CSS, JavaScript &amp; Supabase</p>
+    </div>
+  </footer>
+
+  <!-- Supabase JS Client (public anon key only in app.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
